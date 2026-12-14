@@ -114,6 +114,38 @@ describe('Skills Manager metadata store', () => {
     }
   })
 
+  it('prefers existing meaningful file metadata over a stale namespace value', async () => {
+    const home = await tempHome()
+    try {
+      const path = metadataFilePath(home)
+      await mkdir(dirname(path), { recursive: true })
+      await writeFile(path, JSON.stringify(sample), 'utf8')
+
+      const namespaceValue = {
+        version: 2,
+        externalImportCompleted: true,
+        importedProvenance: [
+          { skillName: 'stale', originalFingerprint: 'stale-fingerprint', firstImportedAt: '2026-01-02T00:00:00.000Z', sources: ['cursor'] },
+        ],
+      }
+      const namespace = {
+        get: () => namespaceValue,
+        replace: async () => {},
+      }
+      const register = vi.fn(() => namespace)
+      const store = createMetadataStore({
+        inject: (_names: string[], callback: (scope: unknown) => void) => { callback({ settings: { register } }) },
+      } as never, { dshHome: home })
+
+      await store.ready()
+
+      expect(store.get()).toEqual(sample)
+      expect(JSON.parse(await readFile(path, 'utf8'))).toEqual(sample)
+    } finally {
+      await rm(home, { recursive: true, force: true })
+    }
+  })
+
   it('preserves existing legacy file records during ready migration', async () => {
     const home = await tempHome()
     try {

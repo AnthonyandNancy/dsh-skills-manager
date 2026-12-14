@@ -269,6 +269,8 @@ export function createMetadataStore(ctx: any, options: MetadataStoreOptions = {}
     get() {
       if (namespace !== undefined && !namespaceWriteFailed) {
         try {
+          const fileMetadata = file.get()
+          if (hasMeaningfulMetadata(fileMetadata)) return fileMetadata
           return normalizeMetadata(namespace.get())
         } catch {
           // A host namespace that cannot answer is not a reason to lose the
