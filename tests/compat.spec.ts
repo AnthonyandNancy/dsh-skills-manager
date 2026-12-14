@@ -6,6 +6,7 @@ import {
   readConnectionState,
   readHostDescription,
   resolveChevronDownIcon,
+  subscribeRemoteEvent,
   subscribeConnectionState,
   subscribeHostDescription,
   transportUnavailable,
@@ -46,6 +47,30 @@ describe('DSH client compatibility helpers', () => {
     expect(readConnectionState({ getSnapshot: () => 'reticulating' })).toBeUndefined()
     expect(readConnectionState(undefined)).toBeUndefined()
     expect(subscribeConnectionState({}, () => {})).toBeUndefined()
+  })
+
+  it('optionally subscribes to remote events without exposing unsupported release failures', () => {
+    const unsubscribe = vi.fn()
+    const listener = vi.fn()
+    const remote = { $on: vi.fn(() => unsubscribe) }
+
+    expect(subscribeRemoteEvent(remote, 'skills/change', listener)).toBe(unsubscribe)
+    expect(remote.$on).toHaveBeenCalledWith('skills/change', expect.any(Function))
+    remote.$on.mock.calls[0][1]()
+    expect(listener).toHaveBeenCalledOnce()
+    expect(subscribeRemoteEvent(undefined, 'skills/change', listener)).toBeUndefined()
+    expect(subscribeRemoteEvent({}, 'skills/change', listener)).toBeUndefined()
+    expect(subscribeRemoteEvent({ $on: () => { throw new Error('unknown event') } }, 'skills/change', listener)).toBeUndefined()
+    expect(subscribeRemoteEvent({ $on: () => 'not a disposer' }, 'skills/change', listener)).toBeUndefined()
+  })
+
+  it('does not swallow failures raised by a remote event listener', () => {
+    let registered: (() => void) | undefined
+    const failure = new Error('listener failed')
+    const remote = { $on: (_event: string, listener: () => void) => { registered = listener; return () => {} } }
+
+    expect(subscribeRemoteEvent(remote, 'skills/change', () => { throw failure })).toEqual(expect.any(Function))
+    expect(() => registered?.()).toThrow(failure)
   })
 
   it('resolves the chevron-down glyph across releases, degrading to no icon', () => {

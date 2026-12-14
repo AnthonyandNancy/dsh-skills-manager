@@ -12,7 +12,7 @@ import { ExpandableText } from './ExpandableText.tsx'
 import { SkillActions } from './SkillActions.tsx'
 import { canOpenSkillsDirectory, openSkillsDirectory as openFixedSkillsDirectory, type SessionPathRemote } from './open-skills-folder.ts'
 import { SKILLS_MANAGER_NS } from './locale.ts'
-import { readHostDescription, subscribeHostDescription, hostDescriptionSourceOf, connectionStateSource, readConnectionState, subscribeConnectionState, transportUnavailable } from './compat.ts'
+import { readHostDescription, subscribeHostDescription, hostDescriptionSourceOf, connectionStateSource, readConnectionState, subscribeConnectionState, subscribeRemoteEvent, transportUnavailable } from './compat.ts'
 import styles from './SkillsSection.module.css'
 import table from './SkillsTable.module.css'
 
@@ -115,9 +115,7 @@ function SkillsSectionContent(props: SkillsSectionProps): ReactElement {
   }, [connectionState, refresh])
 
   useEffect(() => {
-    if (remote?.$on === undefined) return
-    const dispose = remote.$on('skills/change', () => { void refresh() })
-    return () => { dispose() }
+    return subscribeRemoteEvent(remote, 'skills/change', () => { void refresh() })
   }, [remote, refresh])
 
   const filtered = useMemo(() => {

@@ -6,6 +6,36 @@ export function hasMethod<T extends object>(value: T | undefined, method: string
   return typeof (value as Record<string, unknown> | undefined)?.[method] === 'function'
 }
 
+export interface RemoteEventSourceLike {
+  $on?: (event: string, listener: () => void) => unknown
+}
+
+/** Subscribe to an optional Remote event, degrading when a release rejects it. */
+export function subscribeRemoteEvent(
+  remote: RemoteEventSourceLike | undefined,
+  event: string,
+  listener: () => void,
+): (() => void) | undefined {
+  let listenerFailed = false
+  try {
+    const subscribe = remote?.$on
+    if (typeof subscribe !== 'function') return undefined
+    const guardedListener = () => {
+      try {
+        listener()
+      } catch (error) {
+        listenerFailed = true
+        throw error
+      }
+    }
+    const dispose = subscribe.call(remote, event, guardedListener)
+    return typeof dispose === 'function' ? dispose as () => void : undefined
+  } catch (error) {
+    if (listenerFailed) throw error
+    return undefined
+  }
+}
+
 export interface HostDescriptionSourceLike {
   getSnapshot?: () => unknown
   subscribe?: (listener: () => void) => () => void
