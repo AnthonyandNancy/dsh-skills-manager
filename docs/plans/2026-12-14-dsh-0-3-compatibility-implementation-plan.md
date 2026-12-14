@@ -408,7 +408,7 @@ pnpm exec vitest run tests/package-metadata.spec.ts tests/skills-scope.spec.ts t
 
 - 实际产品 diff 与本表一致；未加入计划外产品文件。
 - Step 8 由构建实际更新的 tracked 产物为 `lib/client.js`、`lib/client.js.map`、`lib/storage.js`、`lib/storage.js.map`、`lib/types/client/compat.d.ts`、`lib/types/client/compat.d.ts.map` 和本次 precedence/JSDoc 修复产生的 `lib/types/storage.d.ts`；其它 tracked `lib` 文件与 HEAD 内容相同。
-- 最终顺序验证：`pnpm test` 通过 15 个测试文件/105 个测试，host/client typecheck、`pack:check`、73 文件 `npm pack --ignore-scripts --dry-run` 和 `git diff --check` 均通过。`scripts/build.sh` 仍受完整 checkout 缺少 `node_modules/@types/node` 的既有 prerequisite 限制，Node helper 和完整 `pnpm run build` 已通过。
+- 最终顺序验证：`pnpm test` 通过 15 个测试文件/106 个测试，host/client typecheck、`pack:check`、73 文件 `npm pack --ignore-scripts --dry-run` 和 `git diff --check` 均通过。`scripts/build.sh` 仍受完整 checkout 缺少 `node_modules/@types/node` 的既有 prerequisite 限制，Node helper 和完整 `pnpm run build` 已通过。
 
 ## 5. Verification Checklist
 
