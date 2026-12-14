@@ -11,6 +11,13 @@ import type { ExternalSkillCandidate } from '../src/types.ts'
 
 const presetScope = { agentPreset: 'default' }
 
+type Dsh03ScopeLease = {
+  key: unknown
+  [Symbol.asyncDispose]: () => Promise<void>
+}
+
+type Dsh03AcquireScope = (id?: string) => Promise<Dsh03ScopeLease>
+
 function summary(name: string, index = 0) {
   return {
     name,
@@ -28,7 +35,7 @@ function manySummaries(count: number) {
 interface MockCtxOptions {
   sessions?: unknown[]
   agents?: { get?: (id: string) => unknown }
-  presets?: { standingKeyFor?: () => Promise<unknown>; acquireScope?: () => Promise<unknown> }
+  presets?: { standingKeyFor?: () => Promise<unknown>; acquireScope?: (id?: string) => Promise<unknown> }
   registry?: {
     list?: (options: any) => Promise<any[]>
     get?: (name: string, options: any) => Promise<any>
@@ -175,7 +182,7 @@ describe('skills scope resolution', () => {
   it('leases the default preset scope on DSH 0.3 and releases it after every read', async () => {
     const registry = registryWith([summary('foo')])
     const dispose = vi.fn(async () => {})
-    const acquireScope = vi.fn(async () => ({ key: presetScope, [Symbol.asyncDispose]: dispose }))
+    const acquireScope = vi.fn<Dsh03AcquireScope>(async (_id?: string) => ({ key: presetScope, [Symbol.asyncDispose]: dispose }))
     const ctx = makeCtx({ presets: { acquireScope }, registry })
 
     const access = await createSkillAccess(ctx as never)
@@ -186,13 +193,15 @@ describe('skills scope resolution', () => {
     expect(registry.get).toHaveBeenCalledWith('foo', expect.objectContaining({ scope: presetScope }))
     // One read, one lease: an unreleased lease pins the preset generation.
     expect(acquireScope).toHaveBeenCalledTimes(2)
+    expect(acquireScope.mock.calls.every(([id]) => id === undefined)).toBe(true)
+    expect(acquireScope.mock.results.every(result => result.type === 'return')).toBe(true)
     expect(dispose).toHaveBeenCalledTimes(2)
   })
 
   it('holds one lease for a whole list batch', async () => {
     const registry = registryWith(manySummaries(5))
     const dispose = vi.fn(async () => {})
-    const acquireScope = vi.fn(async () => ({ key: presetScope, [Symbol.asyncDispose]: dispose }))
+    const acquireScope = vi.fn<Dsh03AcquireScope>(async (_id?: string) => ({ key: presetScope, [Symbol.asyncDispose]: dispose }))
     const ctx = makeCtx({ presets: { acquireScope }, registry })
 
     const rows = await listManagedSkills({ ctx: ctx as never })
@@ -205,7 +214,7 @@ describe('skills scope resolution', () => {
   it('releases the scope lease even when the read throws', async () => {
     const dispose = vi.fn(async () => {})
     const ctx = makeCtx({
-      presets: { acquireScope: async () => ({ key: presetScope, [Symbol.asyncDispose]: dispose }) },
+      presets: { acquireScope: async (_id?: string) => ({ key: presetScope, [Symbol.asyncDispose]: dispose }) },
       registry: { list: vi.fn(async () => { throw new Error('registry exploded') }) },
     })
 
