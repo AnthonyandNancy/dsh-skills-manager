@@ -222,6 +222,26 @@ describe('skills scope resolution', () => {
     expect(dispose).toHaveBeenCalledTimes(1)
   })
 
+  it('keeps the list result and warns when the scope disposer rejects', async () => {
+    const registry = registryWith([summary('foo')])
+    const dispose = vi.fn(async () => { throw new Error('dispose failed') })
+    const warn = vi.fn()
+    const acquireScope = vi.fn<Dsh03AcquireScope>(async (_id?: string) => ({ key: presetScope, [Symbol.asyncDispose]: dispose }))
+    const ctx = makeCtx({
+      presets: { acquireScope },
+      registry,
+      logger: { warn },
+    })
+
+    const rows = await listManagedSkills({ ctx: ctx as never })
+
+    expect(rows.map(row => row.name)).toEqual(['foo'])
+    expect(warn).toHaveBeenCalledWith(
+      '[dsh-skills-manager] failed to release the default agent preset scope lease: %s',
+      'dispose failed',
+    )
+  })
+
   it('warns and lists the global layer when DSH 0.3 refuses to lease the default preset', async () => {
     const registry = registryWith([], [summary('global-skill')])
     const warn = vi.fn()
