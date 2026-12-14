@@ -87,6 +87,16 @@ function isProvenance(value: unknown): value is ImportedSkillProvenance {
     && Array.isArray(value.sources)
 }
 
+/** Empty defaults carry no state worth mirroring into the plugin-owned file. */
+function hasMeaningfulMetadata(value: unknown): boolean {
+  if (!isObject(value)) return false
+  if (value.externalImportCompleted === true) return true
+  if (normalizeLastScan(value.lastScan) !== undefined) return true
+  if (Array.isArray(value.importedProvenance) && value.importedProvenance.some(isProvenance)) return true
+  if (Array.isArray(value.records) && value.records.some(isRecord)) return true
+  return typeof value.lastScanAt === 'string' && value.lastScanAt.length > 0
+}
+
 /** Accept a persisted `lastScan` only when it carries a usable report. */
 function normalizeLastScan(value: unknown): SkillsManagerLastScan | undefined {
   if (!isObject(value)) return undefined
@@ -243,6 +253,16 @@ export function createMetadataStore(ctx: any, options: MetadataStoreOptions = {}
   return {
     async ready() {
       await file.ready()
+      if (namespace === undefined) return
+
+      let namespaceValue: unknown
+      try {
+        namespaceValue = namespace.get()
+      } catch {
+        return
+      }
+      if (hasMeaningfulMetadata(file.get()) || !hasMeaningfulMetadata(namespaceValue)) return
+      await file.save(normalizeMetadata(namespaceValue))
     },
     get() {
       if (namespace !== undefined) {
@@ -256,16 +276,25 @@ export function createMetadataStore(ctx: any, options: MetadataStoreOptions = {}
       return file.get()
     },
     async save(metadata) {
+      let namespaceError: unknown
       if (namespace !== undefined) {
         try {
           await namespace.replace(metadata as never)
-          return
-        } catch {
+        } catch (error) {
+          namespaceError = error
           // Fall through to the file, so a namespace the host refuses still
           // leaves the caller with a persisted record.
         }
       }
-      await file.save(metadata)
+
+      try {
+        await file.save(metadata)
+      } catch (fileError) {
+        if (namespaceError !== undefined) {
+          throw new AggregateError([namespaceError, fileError], 'Metadata namespace and file saves failed')
+        }
+        throw fileError
+      }
     },
   }
 }

@@ -84,7 +84,85 @@ describe('Skills Manager metadata store', () => {
     }
   })
 
+  it('migrates meaningful namespace metadata into the file during ready', async () => {
+    const home = await tempHome()
+    try {
+      const namespace = {
+        get: () => sample,
+        replace: async () => {},
+      }
+      const register = vi.fn(() => namespace)
+      const ctx = { inject: (_names: string[], callback: (scope: unknown) => void) => { callback({ settings: { register } }) } }
+
+      const store = createMetadataStore(ctx as never, { dshHome: home })
+      await store.ready()
+
+      expect(store.get().importedProvenance?.[0]?.skillName).toBe('foo')
+      expect(JSON.parse(await readFile(metadataFilePath(home), 'utf8'))).toMatchObject({
+        version: 2,
+        externalImportCompleted: true,
+        importedProvenance: sample.importedProvenance,
+      })
+
+      const second = createMetadataStore({
+        inject: (_names: string[], callback: (scope: unknown) => void) => { callback({ settings: { describe: () => ({}) } }) },
+      } as never, { dshHome: home })
+      await second.ready()
+      expect(second.get().importedProvenance?.[0]?.skillName).toBe('foo')
+    } finally {
+      await rm(home, { recursive: true, force: true })
+    }
+  })
+
+  it('mirrors a successful namespace save into the metadata file', async () => {
+    const home = await tempHome()
+    try {
+      const replaced: unknown[] = []
+      const namespace = {
+        get: () => ({ version: 2, externalImportCompleted: false }),
+        replace: async (value: unknown) => { replaced.push(value) },
+      }
+      const register = vi.fn(() => namespace)
+      const ctx = { inject: (_names: string[], callback: (scope: unknown) => void) => { callback({ settings: { register } }) } }
+
+      const store = createMetadataStore(ctx as never, { dshHome: home })
+      await store.ready()
+      await store.save(sample)
+
+      expect(replaced).toEqual([sample])
+      expect(JSON.parse(await readFile(metadataFilePath(home), 'utf8'))).toMatchObject(sample)
+    } finally {
+      await rm(home, { recursive: true, force: true })
+    }
+  })
+
+  it('keeps the file seam available when namespace replacement fails', async () => {
+    const home = await tempHome()
+    try {
+      const namespace = {
+        get: () => ({ version: 2, externalImportCompleted: false }),
+        replace: async () => { throw new Error('namespace unavailable') },
+      }
+      const register = vi.fn(() => namespace)
+      const ctx = { inject: (_names: string[], callback: (scope: unknown) => void) => { callback({ settings: { register } }) } }
+
+      const store = createMetadataStore(ctx as never, { dshHome: home })
+      await store.ready()
+      await store.save(sample)
+
+      const second = createMetadataStore({
+        inject: (_names: string[], callback: (scope: unknown) => void) => { callback({ settings: { describe: () => ({}) } }) },
+      } as never, { dshHome: home })
+      await second.ready()
+      expect(second.get().importedProvenance?.[0]?.skillName).toBe('foo')
+    } finally {
+      await rm(home, { recursive: true, force: true })
+    }
+  })
+
   it('still persists through the settings namespace while a release exposes register()', async () => {
+    const home = await tempHome()
+    try {
     const replaced: unknown[] = []
     const namespace = {
       get: () => ({ version: 2, externalImportCompleted: true }),
@@ -93,7 +171,7 @@ describe('Skills Manager metadata store', () => {
     const register = vi.fn(() => namespace)
     const ctx = { inject: (_names: string[], callback: (scope: unknown) => void) => { callback({ settings: { register } }) } }
 
-    const store = createMetadataStore(ctx as never, { dshHome: '/tmp/unused-dsh-home' })
+    const store = createMetadataStore(ctx as never, { dshHome: home })
     await store.ready()
 
     expect(register).toHaveBeenCalledTimes(1)
@@ -101,6 +179,9 @@ describe('Skills Manager metadata store', () => {
 
     await store.save({ version: 2, externalImportCompleted: false })
     expect(replaced).toEqual([{ version: 2, externalImportCompleted: false }])
+    } finally {
+      await rm(home, { recursive: true, force: true })
+    }
   })
 
   it('falls back to its own file when the settings seam registers no namespaces (0.1.7)', async () => {
