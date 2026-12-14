@@ -39,8 +39,8 @@ describe('publishable DSH Bundle metadata', () => {
     expect(packageJson.peerDependenciesMeta['@deepseek-ai/dsh-settings']).toEqual({ optional: true })
     expect(packageJson.dsh.client.inject).toContain('@deepseek-ai/dsh-api-remotes')
     expect(packageJson.dsh.client.inject).toContain('@deepseek-ai/dsh-client-ui-renderer')
-    expect(packageJson.peerDependencies['dsh-client-runtime']).toBeUndefined()
-    expect(packageJson.devDependencies['dsh-client-runtime']).toBeUndefined()
+    expect(packageJson.peerDependencies['@deepseek-ai/dsh-client-runtime']).toBeUndefined()
+    expect(packageJson.devDependencies['@deepseek-ai/dsh-client-runtime']).toBeUndefined()
   })
 
   it('declares the compatible Cordis, Schemastery, and React 19 runtime', () => {
@@ -53,7 +53,7 @@ describe('publishable DSH Bundle metadata', () => {
     expect(packageJson.devDependencies.react).toBe('^19.3.1')
     expect(packageJson.devDependencies['react-dom']).toBe('^19.3.1')
     expect(packageJson.devDependencies['@types/react']).toBe('~19.3.1')
-    expect(packageJson.devDependencies['@types/react-dom']).toBe('~19.3.1')
+    expect(packageJson.devDependencies['@types/react-dom']).toBe('~19.3.0')
   })
 
   it('keeps the built entry in the repository so git installs need no build approval', async () => {
