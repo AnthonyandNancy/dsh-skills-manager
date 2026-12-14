@@ -64,7 +64,7 @@ dsh --profile skills-test --dump-config
 
 ## 开发
 
-Host 入口是 `src/index.ts`，DSH ModuleLoader Client 入口是 `src/client/index.ts`。可以用 `DSH_CHECKOUT` 指定本地 DSH checkout：
+Host 入口是 `src/index.ts`，DSH ModuleLoader Client 入口是 `src/client/index.ts`。`@deepseek-ai/dsh-api-remotes` 是 Client composition 的直接依赖，并在声明的 Client injection 中启用。可以用 `DSH_CHECKOUT` 指定本地 DSH checkout：
 
 ```bash
 DSH_CHECKOUT=/path/to/deepseek-harness bash scripts/build.sh
@@ -82,6 +82,8 @@ pnpm pack
 
 `prepack` 会构建 Host 和 Client 产物并检查 Bundle metadata。发布 tarball 包含预构建的 `lib/index.js`、`lib/client.js`、声明文件、`cordis.patch.yml`、中英文 README 和 `LICENSE`。`lib/` 同时提交进仓库，因此 git 安装（`dsh plugin add github:AnthonyandNancy/dsh-skills-manager`）不需要 pnpm 构建批准；打 tag 发布前必须重新执行 `pnpm run build` 并提交 `lib/`。
 
+Host 会在 DSH 共享的 `/api` channel 上注册唯一的 `/api/skills-manager` Fetch route。Host/Origin trust fence 和浏览器 session authentication 由 DSH carrier 负责；插件不创建 server、transport 或请求信任策略。Client 继续使用现有的 CJS ModuleLoader 和预构建 `lib` 架构。
+
 ## 发布
 
 更新版本并验证 tarball 后：
@@ -95,16 +97,22 @@ Client 构建仍是调用 `window.__ModuleLoader__.load({ id: 'dsh-skills-manage
 
 ## 兼容性
 
-包面向 DSH `0.1.0-rc` 及后续声明范围，以及 React 18。实现使用当前 DSH Locale Runtime（`ctx.locale.register`、`ctx.locale.bind` 和 locale-aware Settings section slot）、当前 UI Primitives（`Button`、`Input`、`Menu`、`Tooltip`）和当前 Bundle patch 合约。
+已经验证的开发与兼容性基线是 DSH `0.3.0-rc.1`；本次验证目标不包括稳定版 `0.3.0`。该基线包含 React 19、Cordis 4.2 和 Schemastery 3.20。包使用 DSH Locale Runtime（`ctx.locale.register`、`ctx.locale.bind` 和 locale-aware Settings section slot）、UI Primitives（`Button`、`Input`、`Menu`、`Tooltip`）、共享 Fetch route 以及当前 Bundle patch 合约。
 
-这些接口在版本之间发生过迁移，插件因此探测运行中的 Host 实际提供了哪一代，而不是绑定单一版本：
+插件继续以 DSH Native Skill Registry、Loader、Runtime、Discovery、渐进加载和 Context Injection 为唯一事实来源。插件通过 DSH 管理的技能目录读写，加载时不会扫描外部目录；只有用户明确启动导入操作后才会扫描或导入外部目录。DSH 提供默认 preset scope 时使用该作用域；无法获取时管理器退回 global layer，并在诊断中说明降级。
+
+Metadata 会跟随 Host 提供的 seam。在仍暴露 `ctx.settings.register()` 的旧 Host 上，成功写入的 namespace metadata 会镜像到插件拥有的 `$DSH_HOME/skills-manager/metadata.json` 文件。没有该 seam 的 Host 直接读取插件文件，因此导入历史可以跨过 seam 变更继续使用。这是插件自己的镜像机制；DSH 不会自动把旧 namespace 恢复到新文件。
+
+打开技能目录仍受 capability 和 trust 限制：当前 session Remote 提供路径能力时优先使用它；只有旧 carrier 可用时使用 `connection.api.host.openPath()` 门面；两者都没有时不显示该控件。两种路径都要求 loopback connection。导入和删除操作仍限制在 DSH 管理目录内，绝不覆盖或删除外部源文件。
+
+旧版本兼容说明：
 
 - **预设技能作用域。** `agentPresets.standingKeyFor()`（≤0.1.6）或 `agentPresets.acquireScope()`（≥0.1.7，返回引用租约，插件在每次读取后释放）。两者都不可用或预设不可用时，管理器列出全局层并在诊断中说明。
-- **导入元数据。** 该版本仍提供 `ctx.settings.register()` 时使用它；否则插件写入自己的 `$DSH_HOME/skills-manager/metadata.json`。DSH 0.1.7 用 profile patch 表单投影取代了 settings 命名空间 seam，后者面向组合条目而非插件私有数据。
+- **导入元数据。** 旧版 `ctx.settings.register()` namespace 会镜像到上文所述的插件文件；没有该 seam 的 Host 直接使用文件。DSH 0.1.7 的 profile patch 表单投影面向组合条目而非插件私有数据，并不会自行恢复旧 namespace。
 - **打开技能目录。** 挂载了 session Remote（`canOpenWorkspacePath` / `openWorkspacePath`）的版本走 Remote；仍发布 `connection.api.host.openPath()` 旧门面的版本走旧门面；两者皆无时不显示该控件。
 - **下拉箭头图标。** `IconChevronDownOutlineMedium`/`Regular`（≥0.1.7）或 `IconChevronDownOutline14`（≤0.1.6），运行时解析；都不提供时不渲染图标。
 
-插件的 devDependencies 跟随其所针对的 DSH 版本（当前为 0.1.7-rc.1），使类型检查看到与 Host 相同的契约。
+插件的 devDependencies 跟随已经验证的 DSH 版本（`0.3.0-rc.1`），并使用 React 19、Cordis 4.2 和 Schemastery 3.20，使类型检查看到与 Host 相同的契约。
 
 ## 许可证
 

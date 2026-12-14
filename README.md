@@ -64,7 +64,7 @@ The plugin delegates all runtime behavior to DSH Native Skills. It does not repl
 
 ## Development
 
-This repository contains the Host entry in `src/index.ts` and the DSH ModuleLoader client entry in `src/client/index.ts`. A local DSH checkout can be selected with `DSH_CHECKOUT` for the build helper:
+This repository contains the Host entry in `src/index.ts` and the DSH ModuleLoader client entry in `src/client/index.ts`. `@deepseek-ai/dsh-api-remotes` is a direct Client composition dependency and is included in the declared Client injection. A local DSH checkout can be selected with `DSH_CHECKOUT` for the build helper:
 
 ```bash
 DSH_CHECKOUT=/path/to/deepseek-harness bash scripts/build.sh
@@ -82,6 +82,8 @@ pnpm pack
 
 `prepack` builds both Host and Client artifacts and checks the Bundle metadata. The published tarball contains prebuilt `lib/index.js`, `lib/client.js`, declarations, `cordis.patch.yml`, both READMEs, and `LICENSE`. `lib/` is committed as well, so a git install (`dsh plugin add github:AnthonyandNancy/dsh-skills-manager`) needs no pnpm build approval; rebuild with `pnpm run build` and commit `lib/` before tagging a release.
 
+The Host registers one exact `/api/skills-manager` Fetch route on DSH's shared `/api` channel. DSH's carrier owns the Host/Origin trust fence and browser-session authentication; the plugin does not create a server, transport, or request-trust policy. The client continues to use the existing CJS ModuleLoader and prebuilt `lib` architecture.
+
 ## Publish
 
 After updating the version and verifying the tarball:
@@ -95,18 +97,23 @@ The client build remains a CJS closure factory that calls `window.__ModuleLoader
 
 ## Compatibility
 
-The package targets DSH `0.1.0-rc` or later within the declared peer ranges, and React 18. It uses the current DSH Locale Runtime (`ctx.locale.register`, `ctx.locale.bind`, and the locale-aware settings section slot), the current UI Primitives (`Button`, `Input`, `Menu`, and `Tooltip`), and the current Bundle patch contract.
+The verified development and compatibility baseline is DSH `0.3.0-rc.1`; stable `0.3.0` is not the validation target for this work. This baseline includes React 19, Cordis 4.2, and Schemastery 3.20. The package uses the DSH Locale Runtime (`ctx.locale.register`, `ctx.locale.bind`, and the locale-aware settings section slot), UI Primitives (`Button`, `Input`, `Menu`, and `Tooltip`), the shared Fetch route, and the current Bundle patch contract.
 
-Where those surfaces changed between releases, the plugin probes what the running Host actually provides instead of pinning one generation:
+The plugin keeps DSH Native Skill Registry, Loader, Runtime, discovery, progressive loading, and context injection as the source of truth. It reads and writes through DSH-managed skill directories, does not scan external roots during plugin load, and only scans or imports external roots after the user explicitly starts the import action. The default preset scope is used when DSH provides it; if that scope cannot be acquired, the manager falls back to the global layer and reports the degradation.
+
+Metadata follows the host seam that is available. On a legacy host that exposes `ctx.settings.register()`, successful namespace metadata is mirrored to the plugin-owned `$DSH_HOME/skills-manager/metadata.json` file. A host without that seam reads the plugin-owned file, so import history remains available across the seam change. This is plugin-owned mirroring; DSH does not automatically recover an old namespace into the new file.
+
+Opening the skills directory remains capability and trust gated: the current session Remote is used when it provides the path capability, the older `connection.api.host.openPath()` facade is used when that is the only available carrier, and the control is unavailable when neither exists. Either path requires a loopback connection. Import and delete operations remain fenced to DSH-managed roots, and external source files are never overwritten or deleted.
+
+Legacy compatibility notes for older releases:
 
 - **Preset skill scope.** `agentPresets.standingKeyFor()` (≤0.1.6) or `agentPresets.acquireScope()` (≥0.1.7, a reference lease the plugin releases after every read). Neither available — or the preset unusable — the manager lists the global layer and says so in diagnostics.
-- **Import metadata.** `ctx.settings.register()` when the release still exposes that seam; otherwise the plugin persists its own `$DSH_HOME/skills-manager/metadata.json`. DSH 0.1.7 replaced the settings namespace seam with profile-patch form projection, which models composed entries rather than plugin-private data.
+- **Import metadata.** The legacy `ctx.settings.register()` namespace is mirrored into the plugin-owned file described above; hosts without that seam use the file directly. DSH 0.1.7's profile-patch form projection models composed entries rather than plugin-private data and does not restore the old namespace by itself.
 - **Opening the skills folder.** The session Remote (`canOpenWorkspacePath` / `openWorkspacePath`) on releases that mount it, the older `connection.api.host.openPath()` facade on releases that still publish one, and no control at all when neither exists.
 - **Chevron glyph.** `IconChevronDownOutlineMedium`/`Regular` (≥0.1.7) or `IconChevronDownOutline14` (≤0.1.6), resolved at runtime; a kit that ships none renders without the glyph.
 
-The plugin's own devDependencies track the DSH release it is developed against (currently 0.1.7-rc.1) so the type checks see the same contracts the Host enforces.
+The plugin's own devDependencies track the verified DSH release it is developed against (`0.3.0-rc.1`), with React 19, Cordis 4.2, and Schemastery 3.20, so type checks see the same contracts the Host enforces.
 
 ## License
 
 BSD-3-Clause. See [LICENSE](LICENSE).
-
