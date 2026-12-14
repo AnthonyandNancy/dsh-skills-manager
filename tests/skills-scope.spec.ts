@@ -172,7 +172,7 @@ describe('skills scope resolution', () => {
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('default agent preset scope unavailable'), 'preset composition is broken')
   })
 
-  it('leases the default preset scope on DSH 0.1.7 and releases it after every read', async () => {
+  it('leases the default preset scope on DSH 0.3 and releases it after every read', async () => {
     const registry = registryWith([summary('foo')])
     const dispose = vi.fn(async () => {})
     const acquireScope = vi.fn(async () => ({ key: presetScope, [Symbol.asyncDispose]: dispose }))
@@ -213,7 +213,7 @@ describe('skills scope resolution', () => {
     expect(dispose).toHaveBeenCalledTimes(1)
   })
 
-  it('warns and lists the global layer when 0.1.7 refuses to lease the default preset', async () => {
+  it('warns and lists the global layer when DSH 0.3 refuses to lease the default preset', async () => {
     const registry = registryWith([], [summary('global-skill')])
     const warn = vi.fn()
     const ctx = makeCtx({

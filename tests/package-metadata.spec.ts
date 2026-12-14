@@ -15,6 +15,47 @@ describe('publishable DSH Bundle metadata', () => {
     expect(packageJson.scripts.prepack).toBeTruthy()
   })
 
+  it('declares the DSH 0.3 client and remote contract', () => {
+    const dshPeerNames = [
+      '@deepseek-ai/dsh-api-remotes',
+      '@deepseek-ai/dsh-client-connection',
+      '@deepseek-ai/dsh-client-locale',
+      '@deepseek-ai/dsh-client-ui-primitives',
+      '@deepseek-ai/dsh-client-ui-renderer',
+      '@deepseek-ai/dsh-client-ui-settings',
+      '@deepseek-ai/dsh-client-ui-slots',
+      '@deepseek-ai/dsh-home-paths',
+      '@deepseek-ai/dsh-host-webserver',
+      '@deepseek-ai/dsh-settings',
+      '@deepseek-ai/dsh-skill',
+    ]
+
+    for (const name of dshPeerNames) {
+      expect(packageJson.peerDependencies[name]).toBe('>=0.3.0-rc.1 <0.4')
+      expect(packageJson.devDependencies[name]).toBe('0.3.0-rc.1')
+    }
+
+    expect(packageJson.peerDependenciesMeta['@deepseek-ai/dsh-host-webserver']).toEqual({ optional: true })
+    expect(packageJson.peerDependenciesMeta['@deepseek-ai/dsh-settings']).toEqual({ optional: true })
+    expect(packageJson.dsh.client.inject).toContain('@deepseek-ai/dsh-api-remotes')
+    expect(packageJson.dsh.client.inject).toContain('@deepseek-ai/dsh-client-ui-renderer')
+    expect(packageJson.peerDependencies['dsh-client-runtime']).toBeUndefined()
+    expect(packageJson.devDependencies['dsh-client-runtime']).toBeUndefined()
+  })
+
+  it('declares the compatible Cordis, Schemastery, and React 19 runtime', () => {
+    expect(packageJson.peerDependencies['@deepseek-ai/cordis']).toBe('>=4.2.0 <5')
+    expect(packageJson.peerDependencies['@deepseek-ai/schemastery']).toBe('>=3.20.0 <4')
+    expect(packageJson.devDependencies['@deepseek-ai/cordis']).toBe('4.2.0')
+    expect(packageJson.devDependencies['@deepseek-ai/schemastery']).toBe('3.20.0')
+    expect(packageJson.peerDependencies.react).toBe('^19.3.1')
+    expect(packageJson.peerDependencies['react-dom']).toBe('^19.3.1')
+    expect(packageJson.devDependencies.react).toBe('^19.3.1')
+    expect(packageJson.devDependencies['react-dom']).toBe('^19.3.1')
+    expect(packageJson.devDependencies['@types/react']).toBe('~19.3.1')
+    expect(packageJson.devDependencies['@types/react-dom']).toBe('~19.3.1')
+  })
+
   it('keeps the built entry in the repository so git installs need no build approval', async () => {
     const ignored = (await readFile(new URL('../.gitignore', import.meta.url), 'utf8')).split(/\r?\n/).map(line => line.trim())
     expect(ignored).not.toContain('lib/')
