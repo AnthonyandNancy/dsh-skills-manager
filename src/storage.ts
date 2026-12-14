@@ -94,6 +94,7 @@ function hasMeaningfulMetadata(value: unknown): boolean {
   if (normalizeLastScan(value.lastScan) !== undefined) return true
   if (Array.isArray(value.importedProvenance) && value.importedProvenance.some(isProvenance)) return true
   if (Array.isArray(value.records) && value.records.some(isRecord)) return true
+  if (Array.isArray(value.legacyRecords) && value.legacyRecords.some(isRecord)) return true
   return typeof value.lastScanAt === 'string' && value.lastScanAt.length > 0
 }
 
@@ -241,6 +242,7 @@ export interface MetadataStoreOptions {
 export function createMetadataStore(ctx: any, options: MetadataStoreOptions = {}): MetadataStore {
   const file = createFileMetadataStore(metadataFilePath(options.dshHome))
   let namespace: SettingsNamespaceLike | undefined
+  let namespaceWriteFailed = false
 
   ctx.inject(['settings'], (sctx: any) => {
     if (typeof sctx.settings?.register !== 'function') return
@@ -265,7 +267,7 @@ export function createMetadataStore(ctx: any, options: MetadataStoreOptions = {}
       await file.save(normalizeMetadata(namespaceValue))
     },
     get() {
-      if (namespace !== undefined) {
+      if (namespace !== undefined && !namespaceWriteFailed) {
         try {
           return normalizeMetadata(namespace.get())
         } catch {
@@ -281,6 +283,7 @@ export function createMetadataStore(ctx: any, options: MetadataStoreOptions = {}
         try {
           await namespace.replace(metadata as never)
         } catch (error) {
+          namespaceWriteFailed = true
           namespaceError = error
           // Fall through to the file, so a namespace the host refuses still
           // leaves the caller with a persisted record.
@@ -290,7 +293,7 @@ export function createMetadataStore(ctx: any, options: MetadataStoreOptions = {}
       try {
         await file.save(metadata)
       } catch (fileError) {
-        if (namespaceError !== undefined) {
+        if (namespaceWriteFailed) {
           throw new AggregateError([namespaceError, fileError], 'Metadata namespace and file saves failed')
         }
         throw fileError

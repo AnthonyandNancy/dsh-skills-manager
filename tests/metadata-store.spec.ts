@@ -114,6 +114,44 @@ describe('Skills Manager metadata store', () => {
     }
   })
 
+  it('preserves existing legacy file records during ready migration', async () => {
+    const home = await tempHome()
+    try {
+      const legacyRecord = {
+        source: 'claude',
+        originalPath: '/skills/foo.md',
+        canonicalPath: '/skills/foo.md',
+        fingerprint: 'legacy-fingerprint',
+        name: 'foo',
+        result: 'imported',
+        reason: 'legacy history',
+      }
+      const path = metadataFilePath(home)
+      await mkdir(dirname(path), { recursive: true })
+      await writeFile(path, JSON.stringify({ records: [legacyRecord] }), 'utf8')
+
+      const namespace = {
+        get: () => sample,
+        replace: async () => {},
+      }
+      const register = vi.fn(() => namespace)
+      const store = createMetadataStore({
+        inject: (_names: string[], callback: (scope: unknown) => void) => { callback({ settings: { register } }) },
+      } as never, { dshHome: home })
+      await store.ready()
+
+      expect(JSON.parse(await readFile(path, 'utf8')).records).toEqual([legacyRecord])
+
+      const second = createMetadataStore({
+        inject: (_names: string[], callback: (scope: unknown) => void) => { callback({ settings: { describe: () => ({}) } }) },
+      } as never, { dshHome: home })
+      await second.ready()
+      expect(second.get().legacyRecords).toEqual([legacyRecord])
+    } finally {
+      await rm(home, { recursive: true, force: true })
+    }
+  })
+
   it('mirrors a successful namespace save into the metadata file', async () => {
     const home = await tempHome()
     try {
@@ -150,11 +188,43 @@ describe('Skills Manager metadata store', () => {
       await store.ready()
       await store.save(sample)
 
+      expect(store.get().importedProvenance?.[0]?.skillName).toBe('foo')
+
       const second = createMetadataStore({
         inject: (_names: string[], callback: (scope: unknown) => void) => { callback({ settings: { describe: () => ({}) } }) },
       } as never, { dshHome: home })
       await second.ready()
       expect(second.get().importedProvenance?.[0]?.skillName).toBe('foo')
+    } finally {
+      await rm(home, { recursive: true, force: true })
+    }
+  })
+
+  it('throws both namespace and file failures when both save seams fail', async () => {
+    const home = await tempHome()
+    try {
+      await writeFile(join(home, 'skills-manager'), 'occupied', 'utf8')
+      const namespace = {
+        get: () => ({ version: 2, externalImportCompleted: false }),
+        replace: async () => { throw undefined },
+      }
+      const register = vi.fn(() => namespace)
+      const store = createMetadataStore({
+        inject: (_names: string[], callback: (scope: unknown) => void) => { callback({ settings: { register } }) },
+      } as never, { dshHome: home })
+      await store.ready()
+
+      let thrown: unknown
+      try {
+        await store.save(sample)
+      } catch (error) {
+        thrown = error
+      }
+
+      expect(thrown).toBeInstanceOf(AggregateError)
+      expect((thrown as AggregateError).errors).toHaveLength(2)
+      expect((thrown as AggregateError).errors[0]).toBeUndefined()
+      expect((thrown as AggregateError).errors[1]).toBeInstanceOf(Error)
     } finally {
       await rm(home, { recursive: true, force: true })
     }
