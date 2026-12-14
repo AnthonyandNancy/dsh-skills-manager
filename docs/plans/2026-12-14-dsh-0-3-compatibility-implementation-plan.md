@@ -439,7 +439,7 @@ pnpm exec vitest run tests/package-metadata.spec.ts tests/skills-scope.spec.ts t
 
 ## Test
 
-- [x] `pnpm test`（15 files, 105 tests passed sequentially。）
+- [x] `pnpm test`（latest run: 15 files, 106 tests passed sequentially。）
 - [x] focused：`pnpm exec vitest run tests/package-metadata.spec.ts tests/metadata-store.spec.ts tests/skills-scope.spec.ts tests/compat.spec.ts tests/host-api.spec.ts tests/skills-directory.spec.ts --reporter=dot`（covered by focused and full suites。）
 - [x] 新增 seam transition、Remote event guard 和 0.3 manifest assertions 均有明确通过结果。
 
