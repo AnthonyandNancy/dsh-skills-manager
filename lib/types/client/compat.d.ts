@@ -1,6 +1,11 @@
 /** Runtime capability checks for DSH client services across releases. */
 import type { ComponentType } from 'react';
 export declare function hasMethod<T extends object>(value: T | undefined, method: string): boolean;
+export interface RemoteEventSourceLike {
+    $on?: (event: string, listener: () => void) => unknown;
+}
+/** Subscribe to an optional Remote event, degrading when a release rejects it. */
+export declare function subscribeRemoteEvent(remote: RemoteEventSourceLike | undefined, event: string, listener: () => void): (() => void) | undefined;
 export interface HostDescriptionSourceLike {
     getSnapshot?: () => unknown;
     subscribe?: (listener: () => void) => () => void;
