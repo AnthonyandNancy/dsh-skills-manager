@@ -75,15 +75,14 @@ link_pkg @deepseek-ai/dsh-home-paths packages/util/home-paths
 link_pkg @deepseek-ai/dsh-settings packages/settings/settings
 link_pkg @deepseek-ai/dsh-host-webserver packages/host/webserver
 link_pkg @deepseek-ai/dsh-scope packages/core/scope
-link_pkg @deepseek-ai/dsh-invariants packages/runtime-diagnostics/invariants
+link_pkg @deepseek-ai/dsh-brand packages/util/brand
 link_pkg @deepseek-ai/dsh-client-connection packages/client/connection
 link_pkg @deepseek-ai/dsh-client-locale packages/client/locale
-link_pkg @deepseek-ai/dsh-client-runtime packages/client/runtime
 link_pkg @deepseek-ai/dsh-client-ui-primitives packages/client/ui-primitives
 link_pkg @deepseek-ai/dsh-client-ui-settings packages/client/ui-settings
 link_pkg @deepseek-ai/dsh-client-ui-slots packages/client/ui-slots
-link_pkg @deepseek-ai/dsh-client-web-react packages/client/web-react
-link_pkg @deepseek-ai/dsh-brand packages/util/brand
+link_pkg @deepseek-ai/dsh-api-remotes packages/api/remotes
+link_pkg @deepseek-ai/dsh-client-ui-renderer packages/client/ui-renderer
 # @types/node（编译类型；checkout 自带）
 link_pkg @types/node node_modules/@types/node
 # The browser client imports the same platform names as the DSH ModuleLoader.

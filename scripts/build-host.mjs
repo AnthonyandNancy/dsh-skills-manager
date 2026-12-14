@@ -54,14 +54,14 @@ if (checkout === undefined) {
     '@deepseek-ai/dsh-settings': 'packages/settings/settings',
     '@deepseek-ai/dsh-host-webserver': 'packages/host/webserver',
     '@deepseek-ai/dsh-scope': 'packages/core/scope',
-    '@deepseek-ai/dsh-invariants': 'packages/runtime-diagnostics/invariants',
     '@deepseek-ai/dsh-brand': 'packages/util/brand',
+    '@deepseek-ai/dsh-client-connection': 'packages/client/connection',
     '@deepseek-ai/dsh-client-locale': 'packages/client/locale',
-    '@deepseek-ai/dsh-client-runtime': 'packages/client/runtime',
     '@deepseek-ai/dsh-client-ui-primitives': 'packages/client/ui-primitives',
     '@deepseek-ai/dsh-client-ui-settings': 'packages/client/ui-settings',
     '@deepseek-ai/dsh-client-ui-slots': 'packages/client/ui-slots',
-    '@deepseek-ai/dsh-client-web-react': 'packages/client/web-react',
+    '@deepseek-ai/dsh-api-remotes': 'packages/api/remotes',
+    '@deepseek-ai/dsh-client-ui-renderer': 'packages/client/ui-renderer',
   }
   for (const [name, relativePath] of Object.entries(links)) linkPackage(checkout, name, relativePath)
 
