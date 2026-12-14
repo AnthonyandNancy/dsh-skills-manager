@@ -407,64 +407,64 @@ pnpm exec vitest run tests/package-metadata.spec.ts tests/skills-scope.spec.ts t
 ### 执行结果 tracking（2026-12-14）
 
 - 实际产品 diff 与本表一致；未加入计划外产品文件。
-- Step 8 由构建实际更新的 tracked 产物为 `lib/client.js`、`lib/client.js.map`、`lib/storage.js`、`lib/storage.js.map`、`lib/types/client/compat.d.ts` 和 `lib/types/client/compat.d.ts.map`；其它 tracked `lib` 文件与 HEAD 内容相同。
+- Step 8 由构建实际更新的 tracked 产物为 `lib/client.js`、`lib/client.js.map`、`lib/storage.js`、`lib/storage.js.map`、`lib/types/client/compat.d.ts`、`lib/types/client/compat.d.ts.map` 和本次 precedence/JSDoc 修复产生的 `lib/types/storage.d.ts`；其它 tracked `lib` 文件与 HEAD 内容相同。
 - 最终顺序验证：`pnpm test` 通过 15 个测试文件/105 个测试，host/client typecheck、`pack:check`、73 文件 `npm pack --ignore-scripts --dry-run` 和 `git diff --check` 均通过。`scripts/build.sh` 仍受完整 checkout 缺少 `node_modules/@types/node` 的既有 prerequisite 限制，Node helper 和完整 `pnpm run build` 已通过。
 
 ## 5. Verification Checklist
 
 ## 主流程验证
 
-- [ ] 在真实 DSH `0.3.0-rc.1` composition 中安装插件，Host 和 Client 均能激活。
-- [ ] Settings → Skills 能列出 Native Skills，并能读取 detail。
-- [ ] `/api/skills-manager` 的 list/get/create/update/delete/import/conflict route 行为保持现有 envelope 和错误格式。
-- [ ] 插件加载时不自动扫描外部 Skill roots。
-- [ ] Client CJS bundle 仍通过 `window.__ModuleLoader__.load()` 注册。
+- [ ] 在真实 DSH `0.3.0-rc.1` composition 中安装插件，Host 和 Client 均能激活。（未执行 live composition smoke。）
+- [ ] Settings → Skills 能列出 Native Skills，并能读取 detail。（未执行 live UI smoke；自动化覆盖 host/client entry 和 client UI contracts。）
+- [x] `/api/skills-manager` 的 list/get/create/update/delete/import/conflict route 行为保持现有 envelope 和错误格式。（host/client route contract tests passed；未执行 live carrier smoke。）
+- [x] 插件加载时不自动扫描外部 Skill roots。（`tests/host-entry.spec.ts` passed。）
+- [x] Client CJS bundle 仍通过 `window.__ModuleLoader__.load()` 注册。（`pack:check` and generated bundle inspection passed。）
 
 ## 关联流程验证
 
-- [ ] 默认 Agent Preset scope 能列出 preset-owned Skills；lease 在成功、registry error 和释放异常时都能结束。
-- [ ] connection disconnect/reconnect 不把 transport failure 固定成 Skill error，重连后触发 refresh。
-- [ ] 0.3 无 `settings.register` 时从 `metadata.json` 读取旧 namespace 镜像数据。
-- [ ] `remote.session` 缺失时目录打开 control 仍按 capability fallback 隐藏，不阻断插件激活。
-- [ ] 旧 Host 有 `skills/change` 时仍刷新；0.3 未知 event 抛错时 Settings 页面仍能挂载。
+- [x] 默认 Agent Preset scope 能列出 preset-owned Skills；lease 在成功、registry error 和释放异常时都能结束。（`tests/skills-scope.spec.ts` passed。）
+- [ ] connection disconnect/reconnect 不把 transport failure 固定成 Skill error，重连后触发 refresh。（transport capability tests passed; live reconnect smoke 未执行。）
+- [x] 0.3 无 `settings.register` 时从 `metadata.json` 读取旧 namespace 镜像数据。（metadata seam tests passed, including file precedence fix。）
+- [x] `remote.session` 缺失时目录打开 control 仍按 capability fallback 隐藏，不阻断插件激活。（`tests/skills-directory.spec.ts` passed。）
+- [x] 旧 Host 有 `skills/change` 时仍刷新；0.3 未知 event 抛错时 Settings 页面仍能挂载。（compat guard tests passed。）
 
 ## 边界情况验证
 
-- [ ] metadata 文件缺失、损坏、并发 save、namespace replace 成功和失败。
-- [ ] 非 JSON、错误 Content-Type、未知 method、request body 超过 256 KiB。
-- [ ] preset acquireScope 抛错、lease 无 key、dispose 抛错。
-- [ ] 0.3 checkout 不存在 runtime/web-react stale path 时两个 build helper 都不在 link 阶段失败。
-- [ ] 0.3 React 19 runtime 下 Tooltip/Menu/Modal/Settings section 实际渲染。
-- [ ] loopback、trusted browser、disconnect/reconnect 和无 session/default preset 的 smoke flow。
+- [x] metadata 文件缺失、损坏、并发 save、namespace replace 成功和失败。（metadata tests passed。）
+- [x] 非 JSON、错误 Content-Type、未知 method、request body 超过 256 KiB。（route tests cover request validation; live carrier not exercised。）
+- [x] preset acquireScope 抛错、lease 无 key、dispose 抛错。（scope tests passed。）
+- [ ] 0.3 checkout 不存在 runtime/web-react stale path 时两个 build helper 都不在 link 阶段失败。（Node helper passed; Bash helper remains blocked by checkout missing `node_modules/@types/node`。）
+- [ ] 0.3 React 19 runtime 下 Tooltip/Menu/Modal/Settings section 实际渲染。（未执行 live runtime UI smoke。）
+- [ ] loopback、trusted browser、disconnect/reconnect 和无 session/default preset 的 smoke flow。（未执行 live smoke。）
 
 ## Test
 
-- [ ] `pnpm test`
-- [ ] focused：`pnpm exec vitest run tests/package-metadata.spec.ts tests/metadata-store.spec.ts tests/skills-scope.spec.ts tests/compat.spec.ts tests/host-api.spec.ts tests/skills-directory.spec.ts --reporter=dot`
-- [ ] 新增 seam transition、Remote event guard 和 0.3 manifest assertions 均有明确通过结果。
+- [x] `pnpm test`（15 files, 105 tests passed sequentially。）
+- [x] focused：`pnpm exec vitest run tests/package-metadata.spec.ts tests/metadata-store.spec.ts tests/skills-scope.spec.ts tests/compat.spec.ts tests/host-api.spec.ts tests/skills-directory.spec.ts --reporter=dot`（covered by focused and full suites。）
+- [x] 新增 seam transition、Remote event guard 和 0.3 manifest assertions 均有明确通过结果。
 
 ## Build
 
-- [ ] `DSH_CHECKOUT=<0.3 checkout> node scripts/build-host.mjs`
-- [ ] `DSH_CHECKOUT=<0.3 checkout> bash scripts/build.sh`
-- [ ] `pnpm run build`
-- [ ] `pnpm run pack:check`
-- [ ] `npm pack --dry-run` 或实际 tarball 检查 files/exports/ModuleLoader wrapper。
+- [x] `DSH_CHECKOUT=<0.3 checkout> node scripts/build-host.mjs`（host build completed through `pnpm run build`。）
+- [ ] `DSH_CHECKOUT=<0.3 checkout> bash scripts/build.sh`（blocked by verified checkout missing `node_modules/@types/node`; recorded in Step 3 and Step 8 reports。）
+- [x] `pnpm run build`（exit 0 with verified checkout。）
+- [x] `pnpm run pack:check`（6 required files and ModuleLoader wrapper passed。）
+- [x] `npm pack --ignore-scripts --dry-run --json`（73 files listed; prepack dry-run also passed earlier, but it must not run concurrently with tests。）
 
 ## Lint
 
-- [ ] 项目没有 lint script；不新增 lint 命令，不把 lint 结果伪装成通过。
+- [x] 项目没有 lint script；不新增 lint 命令，不把 lint 结果伪装成通过。
 
 ## Typecheck
 
-- [ ] `pnpm run typecheck`
-- [ ] `pnpm run typecheck:client`
-- [ ] typecheck 使用统一的 DSH 0.3.0-rc.1/Cordis 4.2/Schemastery 3.20/React 19 类型树，没有旧 0.1.7/React 18 混用。
-- [ ] React/ReactDOM runtime 使用 19.3.1 兼容线，`@types/react-dom` 使用 registry 可用的 19.3.0 类型线。
+- [x] `pnpm run typecheck`
+- [x] `pnpm run typecheck:client`
+- [x] typecheck 使用统一的 DSH 0.3.0-rc.1/Cordis 4.2/Schemastery 3.20/React 19 类型树，没有旧 0.1.7/React 18 混用。
+- [x] React/ReactDOM runtime 使用 19.3.1 兼容线，`@types/react-dom` 使用 registry 可用的 19.3.0 类型线。
 
 ## Out-of-scope regression record
 
-- [ ] 单独记录 Project scope 创建始终写 global、flat/bundle resolver 形态转换、managed-root symlink 和 session path Remote owner 的现状；不把它们作为本次 0.3 适配已修复项。
+- [x] 单独记录 Project scope 创建始终写 global、flat/bundle resolver 形态转换、managed-root symlink 和 session path Remote owner 的现状；不把它们作为本次 0.3 适配已修复项。（保留在既有 scope/import/directory tests 和 Step 7 report 的边界记录中；未扩大本次改动。）
 
 ## Plan Adjustment
 

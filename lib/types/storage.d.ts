@@ -4,8 +4,8 @@
  * The plugin stores only import metadata (scan status, source mapping,
  * fingerprints, conflict state). It never stores skill bodies or a second
  * skill model. When DSH's Settings seam is mounted, the metadata lives in a
- * plugin-owned settings namespace; otherwise an in-memory fallback keeps the
- * plugin functional for the current process.
+ * plugin-owned settings namespace; otherwise the plugin-owned metadata file
+ * keeps the history available across the host seam change.
  *
  * V2 separates two concerns that V1 conflated:
  * - `lastScan` is the single most recent scan, replaced whole every scan, so
